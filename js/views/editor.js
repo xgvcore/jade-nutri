@@ -274,7 +274,7 @@ function editorView(root, p) {
     <div class="row" style="margin-top:8px"><button class="btn sec sm" id="play" aria-label="Tocar">▶</button><input type="range" id="scr" min="0" step="0.05" style="flex:1"><span class="small" id="tm" style="min-width:86px;text-align:right">0:00</span></div>
     <div class="tl" id="tl"></div>
     <div id="tools"></div>
-    <div class="seg" style="margin-top:12px">${[["textos", "Textos"], ["legendas", "Legendas"], ["musica", "Música"], ["estilo", "Estilo"], ["dicas", "Dicas"]].map(([k, l]) => `<button data-aba="${k}">${l}</button>`).join("")}</div>
+    <div class="seg wrapseg" style="margin-top:12px">${[["textos", "Textos"], ["legendas", "Legendas"], ["musica", "Música"], ["estilo", "Estilo"], ["dicas", "Dicas"]].map(([k, l]) => `<button data-aba="${k}">${l}</button>`).join("")}</div>
     <div id="pn" style="margin-top:8px"></div>
     <input type="file" id="fi" accept="video/*,image/*" multiple hidden><input type="file" id="fm" accept="audio/*" hidden>
   </div>`;

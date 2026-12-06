@@ -159,7 +159,7 @@ export function openEvent(id, onChange, swap = false) {
       <button class="btn sec" data-a="pago">${e.pago ? "Desmarcar pago" : "Marcar como pago"}</button></div>
       ${e.modalidade === "online" ? `<div class="hint small">O link do Jitsi é grátis, sem cadastro e sem limite de tempo. A paciente só toca no link (no celular, ele pede para instalar o app Jitsi Meet, também grátis).</div>` : ""}` :
       `<div class="grid2" style="margin-top:12px"><button class="btn sec" data-a="ics">📅 Pôr na agenda do celular</button></div>`}
-    <div class="row wrapr" style="margin-top:14px"><button class="btn sec sm" data-a="edit">✏️ Mudar dia/hora</button><button class="btn sec sm" data-a="cancel">Cancelar</button><button class="btn sec sm" data-a="del" style="color:var(--red)">Excluir</button></div>`,
+    <div class="row wrapr" style="margin-top:14px"><button class="btn sec sm" data-a="edit">✏️ Editar</button><button class="btn sec sm" data-a="cancel">Cancelar</button><button class="btn sec sm" data-a="del" style="color:var(--red)">Excluir</button></div>`,
     onMount: el => el.onclick = async ev => {
       const b = ev.target.closest("[data-a]"); if (!b) return; const a = b.dataset.a;
       const redo = () => { onChange && onChange(); openEvent(e.id, onChange, true); };
@@ -176,12 +176,29 @@ export function openEvent(id, onChange, swap = false) {
     } });
 }
 export function moveEvent(e, after) {
-  swapSheet({ title: "Mudar dia e hora", body: `<div class="grid2" style="margin-top:8px">${field("dia", "Dia", e.inicio.slice(0, 10), { type: "date" })}${field("hora", "Horário", e.inicio.slice(11, 16), { type: "time" })}</div>`,
+  const isC = e.tipo === "consulta", c = C();
+  swapSheet({ title: isC ? "Editar consulta" : "Editar compromisso", body: `
+    ${isC ? "" : `${select("tipo", "Tipo", e.tipo, [["compromisso", "Compromisso"], ["estudo", "Estudo / curso"], ["gravacao", "Gravação de conteúdo"], ["pessoal", "Pessoal"]])}${field("titulo", "O quê", e.titulo)}`}
+    <div class="grid2" style="margin-top:8px">${field("dia", "Dia", e.inicio.slice(0, 10), { type: "date" })}${field("hora", "Começa", e.inicio.slice(11, 16), { type: "time" })}</div>
+    ${field("hfim", "Termina", (e.fim || e.inicio).slice(11, 16), { type: "time" })}
+    ${isC ? `${select("mod", "Modalidade", e.modalidade, [["presencial", "Presencial"], ["online", "Online (vídeo)"]])}
+      <div class="grid2">${select("ret", "Tipo", e.retorno ? "retorno" : "primeira", [["primeira", "Primeira consulta"], ["retorno", "Retorno"]])}${field("valor", "Valor (R$)", e.valor ? String(e.valor).replace(".", ",") : "", { attrs: 'inputmode="decimal"' })}</div>
+      ${field("link", "Link da chamada (online)", e.link || "")}` : field("local", "Local ou link", e.local || "")}
+    ${field("obs", "Observação", e.obs || "", { type: "textarea", attrs: 'rows="2"' })}`,
     foot: `<button class="btn block" id="ok">Salvar</button>`,
     onMount: el => { $("#ok", el).onclick = () => {
-      const f = formData(el); const dur = e.fim ? hm(e.fim.slice(11, 16)) - hm(e.inicio.slice(11, 16)) : (C().duracao || 60);
-      e.inicio = `${f.dia}T${f.hora}`; e.fim = `${f.dia}T${tm(Math.min(hm(f.hora) + Math.max(dur, 15), 1439))}`; if (e.status === "confirmada") e.status = "marcada";
-      St.save(); toast("Remarcado. Avise a paciente 😉"); after && after();
+      const f = formData(el); if (!f.dia || !f.hora) return toast("Escolha dia e horário");
+      const mudouHora = `${f.dia}T${f.hora}` !== e.inicio;
+      e.inicio = `${f.dia}T${f.hora}`;
+      let fim = hm(f.hfim); if (!(fim > hm(f.hora))) fim = hm(f.hora) + (Number(c.duracao) || 60);
+      e.fim = `${f.dia}T${tm(Math.min(fim, 1439))}`; e.obs = f.obs;
+      if (isC) {
+        e.modalidade = f.mod; e.retorno = f.ret === "retorno"; e.valor = parseMoney(f.valor);
+        e.link = f.mod === "online" ? (f.link || e.link || jitsi()) : "";
+        const fin = St.S.fin.find(x => x.eventoId === e.id); if (fin) fin.valor = e.valor;
+        if (mudouHora && e.status === "confirmada") e.status = "marcada";
+      } else { e.tipo = f.tipo; e.titulo = f.titulo || e.titulo; e.local = f.local; }
+      St.save(); toast(mudouHora && isC ? "Salvo. Avise a paciente do novo horário 😉" : "Salvo"); after && after();
     }; } });
 }
 export function setPago(e, pago, forma = "pix") {

@@ -107,12 +107,15 @@ function ideas(el, refresh) {
   const I = St.S.ideias;
   el.innerHTML = `<div class="card line" style="margin-top:12px"><p class="small">Teve uma ideia na rua, na consulta, no banho? Anote aqui antes que ela fuja. Depois transforme em post com um toque.</p>
     <div class="row"><input id="ni" placeholder="Ex.: o que comer na semana da TPM" style="flex:1"><button class="btn sm" id="add">Anotar</button></div></div>
-    <div class="list">${I.map(i => `<div class="it" style="grid-template-columns:1fr auto auto"><span class="t"><b>${esc(i.txt)}</b><small>${new Date(i.criado).toLocaleDateString("pt-BR")}</small></span>
+    <div class="list">${I.map(i => `<div class="it" style="grid-template-columns:1fr auto auto"><span class="t" data-ed="${i.id}" style="cursor:pointer"><b>${esc(i.txt)} ✏️</b><small>${new Date(i.criado).toLocaleDateString("pt-BR")}</small></span>
       <button class="btn sec sm" data-vira="${i.id}">Virar post</button><button class="btn sec sm" data-del="${i.id}" aria-label="Apagar ideia">✕</button></div>`).join("") || `<p class="muted">Nenhuma ideia anotada ainda.</p>`}</div>`;
   const add = () => { const v = $("#ni", el).value.trim(); if (!v) return; I.unshift({ id: St.uid("i"), txt: v, criado: St.nowISO() }); St.save(); refresh(); };
   $("#add", el).onclick = add; $("#ni", el).onkeydown = e => { if (e.key === "Enter") add(); };
   el.onclick = async e => {
     const d = e.target.closest("[data-del]"); if (d) { e.stopPropagation(); St.removeById(I, d.dataset.del); St.save(); return refresh(); }
+    const ed = e.target.closest("[data-ed]"); if (ed) { e.stopPropagation(); const i = St.byId(I, ed.dataset.ed);
+      return sheet({ title: "Editar ideia", body: `<textarea id="it" rows="4" style="margin-top:8px">${esc(i.txt)}</textarea>`, foot: `<button class="btn block" id="ok">Salvar</button>`,
+        onMount: el => { $("#ok", el).onclick = () => { const v = $("#it", el).value.trim(); if (!v) return toast("A ideia está vazia"); i.txt = v; St.save(); closeSheet(); refresh(); }; } }); }
     const v = e.target.closest("[data-vira]"); if (v) { e.stopPropagation(); const i = St.byId(I, v.dataset.vira); editPost({ t: i.txt, g: "", d: St.today(), h: "19:00", f: "R", p: "rel", cen: "casa", cenas: [], slides: [] }, () => { St.removeById(I, i.id); St.save(); refresh(); }, true); }
   };
 }

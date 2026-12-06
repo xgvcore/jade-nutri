@@ -30,13 +30,17 @@ export function render(root) {
     <input id="q" type="search" placeholder="Buscar paciente" value="${esc(busca)}" style="margin-top:12px">
     <div class="list" id="ls">${lista()}</div>
     <div class="card line" style="margin-top:16px"><h3>Questionário antes da consulta</h3><p class="small">Mande para a paciente responder pelo WhatsApp antes da primeira consulta. Você ganha tempo e ela chega mais preparada.</p>
-      <button class="btn sec block" id="quest">Copiar questionário</button></div>
+      <div class="grid2"><button class="btn sec" id="quest">Copiar</button><button class="btn sec" id="eq">✏️ Editar</button></div></div>
     <div class="hint small">🔒 As fichas ficam só neste celular, criptografadas. Nunca cole dados de pacientes em IA ou em grupos.</div>
   </div>`;
   $("#q", root).oninput = e => { busca = e.target.value; $("#ls", root).innerHTML = lista(); };
   $("#np", root).onclick = () => novaPaciente();
   $("#cfg", root).onclick = () => setupConsultorio(() => render(root));
-  $("#quest", root).onclick = () => copy(QUEST, "Questionário copiado. Cole no WhatsApp da paciente.");
+  $("#quest", root).onclick = () => copy(St.S.consultorio.questionario || QUEST, "Questionário copiado. Cole no WhatsApp da paciente.");
+  $("#eq", root).onclick = () => sheet({ title: "Editar questionário", body: `<textarea id="qt" rows="18" style="margin-top:8px">${esc(St.S.consultorio.questionario || QUEST)}</textarea>`,
+    foot: `<button class="btn sec" id="rs">Voltar ao original</button><button class="btn" id="ok">Salvar</button>`,
+    onMount: el => { $("#ok", el).onclick = () => { St.S.consultorio.questionario = $("#qt", el).value; St.save(); closeSheet(); toast("Questionário salvo"); };
+      $("#rs", el).onclick = () => { $("#qt", el).value = QUEST; }; } });
 }
 
 export function novaPaciente() {

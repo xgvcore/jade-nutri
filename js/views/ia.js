@@ -1,5 +1,5 @@
 import * as St from "../store.js";
-import { esc, nl2br, $, $$, sheet, swapSheet, closeSheet, toast, copy, field, select, formData, fmtD, addDays, pd, iso, term } from "../ui.js";
+import { esc, nl2br, $, $$, sheet, swapSheet, closeSheet, toast, ask, copy, field, select, formData, fmtD, addDays, pd, iso, term } from "../ui.js";
 import * as AI from "../ai.js";
 import { PIL, postRow, openPost } from "../content.js";
 
@@ -134,8 +134,13 @@ Responda em português, em tópicos curtos, com estes títulos: 1) Resumo em 3 l
     }; } });
 }
 function verAnalise(an, swap) {
-  (swap ? swapSheet : sheet)({ title: "Análise de " + an.mes, body: `<div style="margin-top:8px">${md(an.resumo)}</div>`, foot: `<button class="btn sec" id="cp">Copiar</button><button class="btn" id="nx">Criar o próximo mês com isso</button>`,
-    onMount: el => { $("#cp", el).onclick = () => copy(an.resumo); $("#nx", el).onclick = () => gerarMes(true); } });
+  (swap ? swapSheet : sheet)({ title: "Análise de " + an.mes, body: `<div style="margin-top:8px">${md(an.resumo)}</div>`, foot: `<button class="btn sec" id="ed">Editar</button><button class="btn sec" id="del" style="color:var(--red)">Excluir</button><button class="btn" id="nx">Próximo mês</button>`,
+    onMount: el => {
+      $("#nx", el).onclick = () => gerarMes(true);
+      $("#del", el).onclick = async () => { if (await ask("Excluir esta análise?", { danger: true, ok: "Excluir" })) { St.removeById(St.S.carreira.analises || [], an.id); St.save(); closeSheet(); toast("Análise excluída"); } };
+      $("#ed", el).onclick = () => swapSheet({ title: "Editar análise", body: `${field("mes", "Mês", an.mes)}${field("resumo", "Texto", an.resumo, { type: "textarea", attrs: 'rows="16"' })}`, foot: `<button class="btn block" id="ok">Salvar</button>`,
+        onMount: z => { $("#ok", z).onclick = () => { const f = formData(z); an.mes = f.mes || an.mes; an.resumo = f.resumo; St.save(); verAnalise(an, true); toast("Salvo"); }; } });
+    } });
 }
 function historico() {
   const A = St.S.carreira.analises || [];

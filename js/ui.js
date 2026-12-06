@@ -123,11 +123,11 @@ export function formData(root) {
   return o;
 }
 export const field = (name, label, value = "", { type = "text", ph = "", help = "", attrs = "" } = {}) =>
-  `<label>${esc(label)}${help ? ` <small>${esc(help)}</small>` : ""}</label>${type === "textarea"
+  `<div class="fld"><label>${esc(label)}${help ? ` <small>${esc(help)}</small>` : ""}</label>${type === "textarea"
     ? `<textarea name="${name}" placeholder="${esc(ph)}" ${attrs}>${esc(value)}</textarea>`
-    : `<input name="${name}" type="${type}" value="${esc(value)}" placeholder="${esc(ph)}" ${attrs}>`}`;
+    : `<input name="${name}" type="${type}" value="${esc(value)}" placeholder="${esc(ph)}" ${attrs}>`}</div>`;
 export const select = (name, label, value, opts) =>
-  `<label>${esc(label)}</label><select name="${name}">${opts.map(o => { const [v, t] = Array.isArray(o) ? o : [o, o]; return `<option value="${esc(v)}" ${String(v) === String(value) ? "selected" : ""}>${esc(t)}</option>`; }).join("")}</select>`;
+  `<div class="fld"><label>${esc(label)}</label><select name="${name}">${opts.map(o => { const [v, t] = Array.isArray(o) ? o : [o, o]; return `<option value="${esc(v)}" ${String(v) === String(value) ? "selected" : ""}>${esc(t)}</option>`; }).join("")}</select></div>`;
 
 // ---------- copiar, compartilhar, baixar ----------
 export async function copy(text, msg = "Copiado!") {
